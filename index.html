@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentence Builder – The Great Gatsby</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #c9a84c; --gold-light: #e8cc7a; --dark: #0d0d0d;
+    --cream: #f5f0e8; --green: #2a5c45; --green-light: #3d7a5e;
+    --ash: #7a7a7a; --card-bg: #1a1a1a; --border: #2e2e2e;
+  }
+  body { background: var(--dark); color: var(--cream); font-family: 'Source Sans 3', sans-serif; font-size: 16px; line-height: 1.6; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #0a0a0a 0%, #1a1205 100%); border-bottom: 2px solid var(--gold); padding: 28px 24px 20px; text-align: center; }
+  header .eyebrow { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  header h1 { font-family: 'Playfair Display', serif; font-size: clamp(22px, 5vw, 36px); font-weight: 700; color: var(--cream); line-height: 1.2; }
+  header h1 span { color: var(--gold); font-style: italic; }
+  header p.subtitle { font-size: 13px; color: var(--ash); margin-top: 8px; font-weight: 300; }
+
+  .tab-bar { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); background: #111; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex: 0 0 auto; padding: 14px 20px; font-family: 'Source Sans 3', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ash); background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .tab-btn:hover { color: var(--gold-light); }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  .panel { display: none; padding: 24px 20px; max-width: 720px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .card-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; font-weight: 600; }
+  .card p, .card li { font-size: 15px; color: #ccc; line-height: 1.7; }
+  .card ul { padding-left: 20px; }
+  .card li { margin-bottom: 6px; }
+
+  .quote-block { border-left: 3px solid var(--gold); padding: 12px 16px; background: #141414; border-radius: 0 6px 6px 0; margin: 14px 0; }
+  .quote-block p { font-family: 'Playfair Display', serif; font-style: italic; font-size: 15px; color: var(--cream); }
+
+  .level-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+  .level-1 { background: #1a3a2a; color: #5eca8e; }
+  .level-2 { background: #2a2a00; color: #d4b840; }
+  .level-3 { background: #2a0a0a; color: #e07070; }
+
+  .prompt-box { background: linear-gradient(135deg, #111 0%, #0e1a14 100%); border: 1px solid var(--green); border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+  .prompt-box .scene { font-size: 13px; color: var(--green-light); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .prompt-box .task { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--cream); line-height: 1.5; }
+
+  textarea { width: 100%; background: #111; border: 1px solid var(--border); border-radius: 6px; color: var(--cream); font-family: 'Source Sans 3', sans-serif; font-size: 15px; padding: 14px; resize: vertical; min-height: 100px; outline: none; transition: border-color 0.2s; line-height: 1.6; }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: #444; }
+
+  .btn { display: inline-block; padding: 11px 24px; border-radius: 5px; font-family: 'Source Sans 3', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-gold { background: var(--gold); color: #0d0d0d; }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+  .btn-outline:hover { background: var(--gold); color: #0d0d0d; }
+  .btn-small { padding: 7px 14px; font-size: 11px; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+
+  .feedback-box { background: #0e1a14; border: 1px solid var(--green); border-radius: 8px; padding: 16px; margin-top: 16px; display: none; }
+  .feedback-box.visible { display: block; }
+  .feedback-box .fb-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--green-light); font-weight: 600; margin-bottom: 8px; }
+  .feedback-box p { font-size: 15px; color: #bbb; line-height: 1.7; }
+
+  /* SCORE BARS */
+  .score-row { margin: 10px 0; }
+  .score-row .score-label { display: flex; justify-content: space-between; font-size: 12px; color: #aaa; margin-bottom: 4px; }
+  .score-track { background: #1a1a1a; border-radius: 99px; height: 6px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+  .fill-green { background: #5eca8e; }
+  .fill-gold { background: var(--gold); }
+  .fill-red { background: #e07070; }
+
+  .total-score { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--gold); text-align: center; margin: 14px 0 4px; }
+  .total-score span { font-family: 'Source Sans 3', sans-serif; font-size: 13px; color: var(--ash); display: block; margin-top: 2px; }
+
+  .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .vocab-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; cursor: pointer; transition: border-color 0.2s; }
+  .vocab-card:hover { border-color: var(--gold); }
+  .vocab-card .word { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--gold); margin-bottom: 4px; }
+  .vocab-card .part { font-size: 11px; color: var(--ash); font-style: italic; margin-bottom: 6px; }
+  .vocab-card .definition { font-size: 13px; color: #aaa; line-height: 1.5; }
+
+  .steps-list { counter-reset: step; list-style: none; padding: 0; }
+  .steps-list li { counter-increment: step; padding: 12px 16px 12px 48px; position: relative; border-bottom: 1px solid var(--border); font-size: 15px; color: #ccc; }
+  .steps-list li:last-child { border-bottom: none; }
+  .steps-list li::before { content: counter(step); position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; background: var(--gold); color: #0d0d0d; border-radius: 50%; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  .example-sentence { background: #141414; border-left: 3px solid var(--gold); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 15px; color: var(--cream); margin: 8px 0; font-family: 'Playfair Display', serif; font-style: italic; }
+  .simple-sentence { background: #1a1a1a; border: 1px dashed #333; padding: 10px 14px; border-radius: 6px; font-size: 15px; color: var(--ash); margin: 8px 0; }
+
+  .progress-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
+  .progress-info { font-size: 12px; color: var(--ash); letter-spacing: 1px; text-transform: uppercase; }
+  .progress-bar-wrap { flex: 1; background: var(--border); border-radius: 99px; height: 4px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--gold); border-radius: 99px; transition: width 0.4s ease; }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { padding: 8px 0 8px 28px; position: relative; font-size: 14px; color: #aaa; border-bottom: 1px solid #1e1e1e; }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li .check { position: absolute; left: 0; top: 9px; font-size: 14px; }
+  .check-pass { color: #5eca8e; }
+  .check-fail { color: #e07070; }
+  .check-warn { color: var(--gold); }
+
+  @media (max-width: 480px) {
+    .tab-btn { padding: 12px 14px; font-size: 10px; }
+    .panel { padding: 16px 14px; }
+    .vocab-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">ELA · 9th Grade · Sentence Expansion</div>
+  <h1>Sentence Builder<br><span>The Great Gatsby</span></h1>
+  <p class="subtitle">Turn simple ideas into powerful, elegant sentences</p>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('learn', this)">📖 How It Works</button>
+  <button class="tab-btn" onclick="showTab('vocab', this)">🔑 Key Vocab</button>
+  <button class="tab-btn" onclick="showTab('practice', this)">✍️ Practice</button>
+  <button class="tab-btn" onclick="showTab('challenge', this)">🔥 Challenge</button>
+</div>
+
+<!-- TAB 1: HOW IT WORKS -->
+<div id="tab-learn" class="panel active">
+  <div class="card">
+    <div class="card-label">Your Mission</div>
+    <p>Bad writers write <em>short</em>. Great writers write <em>specific</em>. Your job is to take a boring, flat sentence and expand it — adding details about <strong>who, what, where, when, why, and how</strong> — until it does real work.</p>
+  </div>
+  <div class="card">
+    <div class="card-label">The 3-Level System</div>
+    <div style="margin-bottom:12px;">
+      <span class="level-badge level-1">Level 1 — Beginner</span>
+      <p style="font-size:14px; color:#999; margin-top:4px;">Add one detail. Make the sentence longer by answering ONE question (where? when? why?).</p>
+    </div>
+    <div style="margin-bottom:12px;">
+      <span class="level-badge level-2">Level 2 — Developing</span>
+      <p style="font-size:14px; color:#999; margin-top:4px;">Add two or more details. Use a comma, semicolon, or connecting word (although, because, while).</p>
+    </div>
+    <div>
+      <span class="level-badge level-3">Level 3 — Advanced</span>
+      <p style="font-size:14px; color:#999; margin-top:4px;">Build a complex sentence with vivid description, figurative language, or a contrast that reveals character or theme.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Watch It Happen</div>
+    <p style="font-size:13px; color:var(--ash); margin-bottom:8px;">Simple sentence:</p>
+    <div class="simple-sentence">Gatsby looked at the light.</div>
+    <p style="font-size:13px; color:var(--ash); margin: 10px 0 8px;">Level 1 — Added WHERE:</p>
+    <div class="example-sentence">Gatsby stood at the end of his dock and looked at the green light.</div>
+    <p style="font-size:13px; color:var(--ash); margin: 10px 0 8px;">Level 2 — Added WHY + EMOTION:</p>
+    <div class="example-sentence">Gatsby stood alone at the edge of his dock, reaching toward the green light across the bay, as if the distance between them might disappear if he wished hard enough.</div>
+    <p style="font-size:13px; color:var(--ash); margin: 10px 0 8px;">Level 3 — Theme + Figurative Language:</p>
+    <div class="example-sentence">Night after night, Gatsby stood at the trembling edge of his dock, arms outstretched toward Daisy's green light — not merely a beacon across the water, but the embodiment of every dream he had sacrificed his identity to possess.</div>
+  </div>
+  <div class="card">
+    <div class="card-label">The Steps</div>
+    <ol class="steps-list">
+      <li>Read the simple sentence carefully.</li>
+      <li>Ask yourself: <em>Who? What? Where? When? Why? How?</em></li>
+      <li>Choose at least ONE detail from the story to add.</li>
+      <li>Use a connecting word or punctuation to attach it.</li>
+      <li>Read it out loud. Does it sound like real writing? If not, revise.</li>
+      <li>Submit and get instant feedback from the checklist.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- TAB 2: VOCAB -->
+<div id="tab-vocab" class="panel">
+  <div class="card">
+    <div class="card-label">Power Words from Chapters 1–2</div>
+    <p style="font-size:14px; color:var(--ash);">Click any word to copy it. Use these in your sentences for stronger writing.</p>
+  </div>
+  <div class="vocab-grid" id="vocabGrid"></div>
+  <div class="card">
+    <div class="card-label">Figurative Language to Steal</div>
+    <p style="font-size:14px; color:#aaa; margin-bottom:12px;">Fitzgerald uses these techniques. You should too.</p>
+    <div class="quote-block"><p>"...a fantastic farm where ashes grow like wheat into ridges and hills and grotesque gardens."</p></div>
+    <p style="font-size:13px; color:var(--ash); margin-bottom:14px;"><strong style="color:var(--gold);">Simile</strong> — comparing two unlike things using "like" or "as." The Valley of Ashes is like a farm — but instead of life, it grows waste.</p>
+    <div class="quote-block"><p>The eyes of Doctor T.J. Eckleburg — enormous, unblinking — watch over a world they cannot save.</p></div>
+    <p style="font-size:13px; color:var(--ash); margin-bottom:14px;"><strong style="color:var(--gold);">Symbol</strong> — an object that represents a larger idea. Eckleburg's eyes = a forgotten God watching a corrupt world.</p>
+    <div class="quote-block"><p>The green light burns at the end of Daisy's dock — small, distant, unreachable.</p></div>
+    <p style="font-size:13px; color:var(--ash);"><strong style="color:var(--gold);">Symbol + Contrast</strong> — the light is tiny but carries enormous emotional weight. Size vs. meaning.</p>
+  </div>
+</div>
+
+<!-- TAB 3: PRACTICE -->
+<div id="tab-practice" class="panel">
+  <div class="progress-nav">
+    <span class="progress-info" id="practiceCounter">Exercise 1 of 5</span>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="practiceBar" style="width:20%"></div>
+    </div>
+  </div>
+  <div id="practiceContent"></div>
+</div>
+
+<!-- TAB 4: CHALLENGE -->
+<div id="tab-challenge" class="panel">
+  <div class="card">
+    <div class="card-label">🔥 Advanced Challenge</div>
+    <p>Write a <strong>3-sentence paragraph</strong> expanding a single scene from the novel. Your paragraph must include: (1) a vivid setting detail, (2) a character's emotion or motive, and (3) a connection to a theme — class, the American Dream, or appearance vs. reality.</p>
+  </div>
+  <div id="challengeContent"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const VOCAB = [
+  { word: "arrogance", part: "noun", def: "an attitude of superiority; behaving as if you're better than others" },
+  { word: "desolate", part: "adjective", def: "empty, bleak, and without hope or joy" },
+  { word: "extravagant", part: "adjective", def: "spending or done in excess; showy and wasteful" },
+  { word: "melancholy", part: "noun/adj", def: "a deep, quiet sadness that lingers" },
+  { word: "corrupt", part: "adjective", def: "dishonest and willing to act immorally for personal gain" },
+  { word: "illusion", part: "noun", def: "a false belief or image mistaken for reality" },
+  { word: "opulent", part: "adjective", def: "extremely rich and luxurious in appearance" },
+  { word: "yearning", part: "noun/verb", def: "a deep, intense longing for something out of reach" },
+  { word: "insulate", part: "verb", def: "to protect someone from unpleasant realities" },
+  { word: "grotesque", part: "adjective", def: "comically or repulsively ugly or distorted" },
+  { word: "mobility", part: "noun", def: "the ability to move between social classes" },
+  { word: "spectral", part: "adjective", def: "ghostlike; pale and eerie" },
+];
+
+const VOCAB_WORDS = VOCAB.map(v => v.word);
+
+const CONNECTORS = [
+  "although","because","while","since","however","therefore","despite","yet",
+  "but","nevertheless","furthermore","moreover","in contrast","as if","even though",
+  "who","which","where","when","whose","though","until","unless","so that",
+  "not only","but also","rather than","as though","in order to"
+];
+
+const FIGURATIVE = [
+  "like ","as if","as though","not merely","embodiment","symbol","represents",
+  "metaphor","simile","personif","imagery","contrast","irony","paradox",
+  "darkness","light","shadow","echo","hollow","empty","gleam","burn","stretch"
+];
+
+const GATSBY_WORDS = [
+  "gatsby","daisy","tom","buchanan","nick","carraway","jordan","myrtle","wilson",
+  "east egg","west egg","valley of ashes","eckleburg","green light","dock","mansion",
+  "long island","new york","bond","affair","dream","wealth","class","money","party",
+  "billboard","ash","grey","gray","bootleg","old money","new money"
+];
+
+const PRACTICE_EXERCISES = [
+  {
+    level: 1,
+    scene: "Chapter 1 — Nick Arrives in West Egg",
+    simple: "Nick moved to Long Island.",
+    hint: "Add WHERE he moved exactly and WHY he went there.",
+    model: "Nick moved to the modest neighborhood of West Egg on Long Island, eager to find his fortune in the bond business and escape the ordinary life he had always known.",
+    theme: "American Dream",
+    keywords: ["west egg","long island","bond","fortune","career","new york","midwest","business","moved"],
+    feedbackTips: {
+      noWhere: "You forgot WHERE. West Egg? Long Island? Drop a location in there.",
+      noWhy: "Good start, but WHY did Nick move? Bond business? New start? Give us a reason.",
+      tooShort: "That's barely longer than the original. Push further — add at least two new details.",
+      noGatsby: "Try connecting this to a theme. Nick came East chasing the American Dream — say that.",
+    }
+  },
+  {
+    level: 1,
+    scene: "Chapter 1 — Tom Buchanan",
+    simple: "Tom was a powerful man.",
+    hint: "Add HOW his power showed — in his body, his money, or the way he treated people.",
+    model: "Tom Buchanan was a man whose physical power — broad shoulders, a hard jaw, and the practiced arrogance of someone who had never been told no — filled every room he entered.",
+    theme: "Class & Power",
+    keywords: ["tom","buchanan","arrogance","wealthy","rich","yale","football","money","old money","cruel","dominate","infidelity","affair","racist","body","strength","power"],
+    feedbackTips: {
+      noWhere: "How did his power show? Be specific — his body? his money? how he spoke to people?",
+      noWhy: "Good, but what made him powerful? Old money? Yale? Physical size? Pick one and name it.",
+      tooShort: "More. Tom Buchanan is a big character — your sentence should feel as heavy as he does.",
+      noGatsby: "Connect to class. Tom's power comes from inherited wealth — say so explicitly.",
+    }
+  },
+  {
+    level: 2,
+    scene: "Chapter 1 — The Green Light",
+    simple: "Gatsby looked at the light.",
+    hint: "Add WHERE the light was, HOW Gatsby reached for it, and WHAT it might mean to him.",
+    model: "Gatsby stood alone at the trembling edge of his dock, arms stretched toward the small green light burning at the far end of Daisy's pier, as though sheer desire might close the distance between them.",
+    theme: "Longing & the Dream",
+    keywords: ["green light","dock","daisy","bay","water","reach","arm","stretch","desire","dream","hope","distance","darkness","night"],
+    feedbackTips: {
+      noWhere: "WHERE is the light? Across the bay? At the end of Daisy's dock? Name the location.",
+      noWhy: "WHY does Gatsby reach for it? What does it represent? Daisy? His dream? Add that meaning.",
+      tooShort: "You need at least two added details here — location AND meaning. Go back and add more.",
+      noGatsby: "Use a connecting word: 'as if,' 'as though,' 'because.' It will make the sentence richer.",
+    }
+  },
+  {
+    level: 2,
+    scene: "Chapter 2 — The Valley of Ashes",
+    simple: "The Valley of Ashes was a sad place.",
+    hint: "Describe WHAT it looked like and WHO lived there. Use a comparison (like / as).",
+    model: "The Valley of Ashes stretched between West Egg and the city like a landscape from a nightmare — grey hills of industrial waste, grey men moving through grey air — a world that the wealthy drove past without ever truly seeing.",
+    theme: "Class Division",
+    keywords: ["valley of ashes","grey","gray","ash","industrial","waste","poor","wilson","myrtle","eckleburg","billboard","factory","smoke","desolate","ghost","invisible","wealthy","drove"],
+    feedbackTips: {
+      noWhere: "Describe what it LOOKS like. Grey? Ashy? Industrial? Give us a visual image.",
+      noWhy: "Who lives there? George Wilson? The workers? And why does no one care about them?",
+      tooShort: "Fitzgerald described this place in almost biblical terms. Match that energy. Add imagery.",
+      noGatsby: "Use 'like' or 'as' to make a comparison — that's a simile, and it makes writing vivid.",
+    }
+  },
+  {
+    level: 3,
+    scene: "Chapter 2 — Myrtle Wilson",
+    simple: "Myrtle wanted a better life.",
+    hint: "Explain WHY, show HOW she tried, and connect her to a theme — what does her desire reveal about the American Dream?",
+    model: "Myrtle Wilson burned with a longing so fierce it had become its own kind of violence against the grey world she was born into; in Tom Buchanan she saw not a man but an escape route, and she clung to the illusion of his attention the way the drowning cling to wreckage — knowing it cannot save them, but unable to let go.",
+    theme: "American Dream & Class",
+    keywords: ["myrtle","wilson","tom","affair","escape","class","dream","illusion","valley","ash","grey","gray","desire","longing","social","mobility","violence","struck","hit","apartment","party"],
+    feedbackTips: {
+      noWhere: "HOW did Myrtle try to escape? Through Tom? The apartment? Buying things? Be specific.",
+      noWhy: "Connect to the American Dream. Myrtle wants what the dream promises — and what does she get?",
+      tooShort: "This is a Level 3 exercise. You need figurative language — a simile, metaphor, or symbol reference.",
+      noGatsby: "What does Myrtle's story REVEAL? That the American Dream is a lie? That class lines are violent? Say it.",
+    }
+  }
+];
+
+const CHALLENGE_PROMPTS = [
+  {
+    scene: "Gatsby Watches His Guests",
+    task: "Write 3 sentences expanding this moment: Gatsby watches his guests from a distance. Include a vivid setting detail, Gatsby's internal feeling, and a connection to the theme of appearance vs. reality.",
+    keywords: ["gatsby","party","guests","watch","distance","alone","crowd","mansion","lights","music","illusion","appearance","reality","dream","perform","hollow"]
+  },
+  {
+    scene: "Tom Strikes Myrtle",
+    task: "Write 3 sentences expanding this moment: Tom hits Myrtle at the apartment party. Include the atmosphere of the room, Tom's motive or attitude, and what this tells us about class and power.",
+    keywords: ["tom","myrtle","hit","struck","nose","apartment","party","violence","class","power","daisy","name","drunk","chaos","arrogance","enforce"]
+  },
+  {
+    scene: "East Egg vs. West Egg",
+    task: "Write 3 sentences contrasting East Egg and West Egg. Use specific details from the novel, describe what each place looks and feels like, and connect to the American Dream.",
+    keywords: ["east egg","west egg","old money","new money","gatsby","daisy","tom","mansion","social","class","gleaming","white","extravagant","fashionable","dream","divide","chasm"]
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let practiceIndex = 0;
+let challengeIndex = Math.floor(Math.random() * CHALLENGE_PROMPTS.length);
+
+// ============================================================
+// TABS
+// ============================================================
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ============================================================
+// VOCAB
+// ============================================================
+function renderVocab() {
+  document.getElementById('vocabGrid').innerHTML = VOCAB.map(v => `
+    <div class="vocab-card" onclick="copyWord('${v.word}', this)" title="Click to copy">
+      <div class="word">${v.word}</div>
+      <div class="part">${v.part}</div>
+      <div class="definition">${v.def}</div>
+    </div>
+  `).join('');
+}
+
+function copyWord(word, el) {
+  navigator.clipboard.writeText(word).catch(() => {});
+  const orig = el.querySelector('.word').textContent;
+  el.querySelector('.word').textContent = '✓ Copied!';
+  setTimeout(() => el.querySelector('.word').textContent = orig, 1200);
+}
+
+// ============================================================
+// FEEDBACK ENGINE — runs locally, no API needed
+// ============================================================
+function analyzeText(text, keywords) {
+  const lower = text.toLowerCase();
+  const words = lower.split(/\s+/);
+  const wordCount = words.length;
+  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 3);
+  const sentenceCount = sentences.length;
+
+  // Length score (0–3)
+  let lengthScore = 0;
+  if (wordCount >= 15) lengthScore = 1;
+  if (wordCount >= 25) lengthScore = 2;
+  if (wordCount >= 40) lengthScore = 3;
+
+  // Connectors score (0–3)
+  let connectorScore = 0;
+  const foundConnectors = CONNECTORS.filter(c => lower.includes(c));
+  if (foundConnectors.length >= 1) connectorScore = 1;
+  if (foundConnectors.length >= 2) connectorScore = 2;
+  if (foundConnectors.length >= 3) connectorScore = 3;
+
+  // Figurative / descriptive score (0–3)
+  let figScore = 0;
+  const foundFig = FIGURATIVE.filter(f => lower.includes(f));
+  if (foundFig.length >= 1) figScore = 1;
+  if (foundFig.length >= 2) figScore = 2;
+  if (foundFig.length >= 3) figScore = 3;
+
+  // Gatsby / vocab / keyword score (0–3)
+  let gatsbyScore = 0;
+  const foundKeywords = keywords.filter(k => lower.includes(k));
+  const foundVocab = VOCAB_WORDS.filter(v => lower.includes(v));
+  const totalRef = foundKeywords.length + foundVocab.length;
+  if (totalRef >= 1) gatsbyScore = 1;
+  if (totalRef >= 2) gatsbyScore = 2;
+  if (totalRef >= 4) gatsbyScore = 3;
+
+  const total = lengthScore + connectorScore + figScore + gatsbyScore;
+
+  return {
+    wordCount, sentenceCount, lengthScore, connectorScore, figScore, gatsbyScore,
+    total, foundConnectors, foundFig, foundKeywords, foundVocab
+  };
+}
+
+function buildFeedbackMessage(analysis, ex) {
+  const { wordCount, lengthScore, connectorScore, figScore, gatsbyScore,
+          foundConnectors, foundFig, foundKeywords, foundVocab } = analysis;
+  const tips = ex.feedbackTips;
+  let messages = [];
+
+  // Length feedback
+  if (lengthScore === 0) {
+    messages.push("⚠️ " + tips.tooShort);
+  } else if (lengthScore === 1) {
+    messages.push("Your sentence is getting longer — but it's still not giving us enough. Push past " + wordCount + " words.");
+  } else if (lengthScore === 2) {
+    messages.push("Good length. You're writing like someone who has something to say.");
+  } else {
+    messages.push("Strong length. You gave this sentence room to breathe.");
+  }
+
+  // Connector feedback
+  if (connectorScore === 0) {
+    messages.push("❌ No connecting words found. Use 'because,' 'although,' 'while,' or 'as if' to join your ideas.");
+  } else if (connectorScore === 1) {
+    messages.push("You used '" + foundConnectors[0] + "' — good. One more connecting word would make this flow better.");
+  } else {
+    messages.push("✓ Good use of connecting words (" + foundConnectors.slice(0,2).join(", ") + "). Your sentence has real structure.");
+  }
+
+  // Figurative / descriptive feedback
+  if (figScore === 0) {
+    messages.push("❌ No figurative or descriptive language detected. Try a simile ('like,' 'as if'), a strong image, or a contrast.");
+  } else if (figScore === 1) {
+    messages.push("You've got some descriptive language — keep going. One vivid comparison or image can transform a sentence.");
+  } else {
+    messages.push("✓ Your language is doing real work. The descriptive detail shows you're thinking like a writer.");
+  }
+
+  // Gatsby/keyword feedback
+  if (gatsbyScore === 0) {
+    messages.push("❌ " + tips.noGatsby + " Anchor your sentence in the novel — name a character, place, or theme.");
+  } else if (foundVocab.length > 0) {
+    messages.push("✓ Nice — you used '" + foundVocab[0] + "' from the vocabulary list. That's exactly what writers do.");
+  } else if (foundKeywords.length > 0) {
+    messages.push("✓ Good — you connected to the scene. Try adding a power word from the Key Vocab tab too.");
+  }
+
+  return messages;
+}
+
+function getScoreColor(score) {
+  if (score <= 1) return "fill-red";
+  if (score === 2) return "fill-gold";
+  return "fill-green";
+}
+
+function renderScoreBars(analysis) {
+  const cats = [
+    { label: "Sentence Length & Expansion", score: analysis.lengthScore },
+    { label: "Connecting Words & Structure", score: analysis.connectorScore },
+    { label: "Figurative & Descriptive Language", score: analysis.figScore },
+    { label: "Novel Details & Vocabulary", score: analysis.gatsbyScore },
+  ];
+  return cats.map(c => `
+    <div class="score-row">
+      <div class="score-label"><span>${c.label}</span><span>${c.score}/3</span></div>
+      <div class="score-track">
+        <div class="score-fill ${getScoreColor(c.score)}" style="width:${(c.score/3)*100}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getOverallVerdict(total) {
+  if (total <= 3) return { label: "Not Yet", color: "#e07070", note: "Go back and revise. Use the hint, add a connector, and include a detail from the novel." };
+  if (total <= 6) return { label: "Developing", color: "#d4b840", note: "You're on the right track. Pick one weak area above and fix it before moving on." };
+  if (total <= 9) return { label: "Good Work", color: "#5eca8e", note: "Solid sentence. Read it aloud — does every word earn its place?" };
+  return { label: "Excellent", color: "var(--gold)", note: "This is real writing. You gave the sentence weight, meaning, and style." };
+}
+
+// ============================================================
+// PRACTICE
+// ============================================================
+function renderPractice() {
+  const ex = PRACTICE_EXERCISES[practiceIndex];
+  const levelLabel = ['','Beginner','Developing','Advanced'][ex.level];
+
+  document.getElementById('practiceCounter').textContent = `Exercise ${practiceIndex + 1} of ${PRACTICE_EXERCISES.length}`;
+  document.getElementById('practiceBar').style.width = `${((practiceIndex + 1) / PRACTICE_EXERCISES.length) * 100}%`;
+
+  document.getElementById('practiceContent').innerHTML = `
+    <span class="level-badge level-${ex.level}">Level ${ex.level} — ${levelLabel}</span>
+
+    <div class="prompt-box">
+      <div class="scene">📍 ${ex.scene} · Theme: ${ex.theme}</div>
+      <div class="task">Expand this sentence:</div>
+    </div>
+
+    <div class="simple-sentence" style="font-size:17px; margin-bottom:16px;">${ex.simple}</div>
+
+    <div class="card">
+      <div class="card-label">💡 Your Hint</div>
+      <p>${ex.hint}</p>
+    </div>
+
+    <textarea id="practiceInput" placeholder="Write your expanded sentence here..."></textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="submitPractice()">Check My Sentence ✦</button>
+      <button class="btn btn-outline btn-small" onclick="showModel()">Show Model Answer</button>
+      ${practiceIndex > 0 ? `<button class="btn btn-outline btn-small" onclick="prevPractice()">← Back</button>` : ''}
+    </div>
+
+    <div id="practiceFeedback" class="feedback-box"></div>
+    <div id="practiceModel" style="display:none; margin-top:16px;">
+      <div class="card">
+        <div class="card-label">Model Answer</div>
+        <div class="example-sentence">${ex.model}</div>
+        <p style="font-size:13px; color:var(--ash); margin-top:10px;">Your answer doesn't need to match this word-for-word. It just needs to do the same <em>work</em> — add details, use connectors, tie to the theme.</p>
+      </div>
+    </div>
+  `;
+}
+
+function submitPractice() {
+  const input = document.getElementById('practiceInput').value.trim();
+  const feedbackBox = document.getElementById('practiceFeedback');
+  const ex = PRACTICE_EXERCISES[practiceIndex];
+
+  if (!input || input.length < 8) {
+    feedbackBox.innerHTML = `<div class="fb-label">Hold On</div><p>You need to actually write something first.</p>`;
+    feedbackBox.classList.add('visible');
+    return;
+  }
+
+  // Check if they just resubmitted the original sentence
+  if (input.toLowerCase().trim() === ex.simple.toLowerCase().trim()) {
+    feedbackBox.innerHTML = `<div class="fb-label">Nice Try</div><p>That's the original sentence. The whole point is to <em>expand</em> it. Read the hint and try again.</p>`;
+    feedbackBox.classList.add('visible');
+    return;
+  }
+
+  const analysis = analyzeText(input, ex.keywords);
+  const messages = buildFeedbackMessage(analysis, ex);
+  const verdict = getOverallVerdict(analysis.total);
+  const scoreBars = renderScoreBars(analysis);
+
+  const nextBtn = practiceIndex < PRACTICE_EXERCISES.length - 1
+    ? `<button class="btn btn-gold btn-small" onclick="nextPractice()">Next Exercise →</button>`
+    : `<p style="color:var(--gold); font-family:'Playfair Display',serif; font-style:italic; font-size:15px;">All exercises complete. Try the 🔥 Challenge tab.</p>`;
+
+  feedbackBox.innerHTML = `
+    <div class="fb-label">✦ Sentence Analysis</div>
+
+    <div class="total-score" style="color:${verdict.color};">
+      ${analysis.total}/12
+      <span>${verdict.label}</span>
+    </div>
+
+    ${scoreBars}
+
+    <div style="border-top: 1px solid #1e2e24; margin: 14px 0;"></div>
+
+    <div class="fb-label">What Your Teacher Says</div>
+    ${messages.map(m => `<p style="margin-bottom:10px;">${m}</p>`).join('')}
+
+    <div style="background:#0a1a10; border-left:3px solid ${verdict.color}; padding:10px 14px; border-radius:0 6px 6px 0; margin-top:12px;">
+      <p style="font-size:14px; color:#bbb;">${verdict.note}</p>
+    </div>
+
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-outline btn-small" onclick="submitPractice()">Re-check ↺</button>
+      ${nextBtn}
+    </div>
+  `;
+  feedbackBox.classList.add('visible');
+  feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showModel() {
+  const m = document.getElementById('practiceModel');
+  m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+function nextPractice() { if (practiceIndex < PRACTICE_EXERCISES.length - 1) { practiceIndex++; renderPractice(); } }
+function prevPractice() { if (practiceIndex > 0) { practiceIndex--; renderPractice(); } }
+
+// ============================================================
+// CHALLENGE
+// ============================================================
+function renderChallenge() {
+  const ch = CHALLENGE_PROMPTS[challengeIndex];
+  document.getElementById('challengeContent').innerHTML = `
+    <div class="prompt-box">
+      <div class="scene">📍 Scene: ${ch.scene}</div>
+      <div class="task">${ch.task}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Requirements Checklist</div>
+      <ul>
+        <li>Write <strong>3 sentences</strong> (not 1, not 2 — exactly 3)</li>
+        <li>Include at least <strong>one figurative device</strong> (simile, metaphor, or symbol reference)</li>
+        <li>Use at least <strong>one vocabulary word</strong> from the Key Vocab tab</li>
+        <li>Make a clear connection to a <strong>theme</strong>: class, American Dream, or appearance vs. reality</li>
+      </ul>
+    </div>
+
+    <textarea id="challengeInput" placeholder="Write your 3-sentence paragraph here..." style="min-height:140px;"></textarea>
+
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="submitChallenge()">Check My Paragraph ✦</button>
+      <button class="btn btn-outline btn-small" onclick="newChallenge()">Different Prompt ↺</button>
+    </div>
+
+    <div id="challengeFeedback" class="feedback-box"></div>
+  `;
+}
+
+function submitChallenge() {
+  const input = document.getElementById('challengeInput').value.trim();
+  const feedbackBox = document.getElementById('challengeFeedback');
+  const ch = CHALLENGE_PROMPTS[challengeIndex];
+
+  if (!input || input.length < 30) {
+    feedbackBox.innerHTML = `<div class="fb-label">Not Enough</div><p>Write at least 3 complete sentences before submitting.</p>`;
+    feedbackBox.classList.add('visible');
+    return;
+  }
+
+  const lower = input.toLowerCase();
+  const sentences = input.split(/[.!?]+/).filter(s => s.trim().length > 3);
+  const analysis = analyzeText(input, ch.keywords);
+
+  // Challenge-specific checks
+  const has3Sentences = sentences.length >= 3;
+  const hasFigurative = FIGURATIVE.filter(f => lower.includes(f)).length >= 1;
+  const hasVocabWord = VOCAB_WORDS.filter(v => lower.includes(v)).length >= 1;
+  const hasKeyword = ch.keywords.filter(k => lower.includes(k)).length >= 2;
+
+  const checks = [
+    { label: "3 sentences written", pass: has3Sentences, warn: false },
+    { label: "Figurative language used", pass: hasFigurative, warn: false },
+    { label: "Vocab word included", pass: hasVocabWord, warn: false },
+    { label: "Connected to scene/theme", pass: hasKeyword, warn: false },
+    { label: "Strong sentence length (40+ words)", pass: analysis.wordCount >= 40, warn: analysis.wordCount >= 30 },
+    { label: "Connecting words used", pass: analysis.connectorScore >= 2, warn: analysis.connectorScore === 1 },
+  ];
+
+  const passed = checks.filter(c => c.pass).length;
+  const total = checks.length;
+  const scoreOf12 = Math.round((passed / total) * 12);
+  const verdict = getOverallVerdict(scoreOf12);
+
+  const checklistHTML = checks.map(c => {
+    const icon = c.pass ? '✓' : (c.warn ? '~' : '✗');
+    const cls = c.pass ? 'check-pass' : (c.warn ? 'check-warn' : 'check-fail');
+    return `<li><span class="check ${cls}">${icon}</span> ${c.label}</li>`;
+  }).join('');
+
+  let teacherComment = "";
+  if (!has3Sentences) teacherComment += "<p>⚠️ Count your sentences. You need exactly 3 — ending with a period, question mark, or exclamation point.</p>";
+  if (!hasFigurative) teacherComment += "<p>❌ No figurative language found. Add a simile ('like,' 'as if') or a symbol reference (the green light, Eckleburg's eyes).</p>";
+  if (!hasVocabWord) teacherComment += "<p>❌ No vocabulary words detected. Go to the Key Vocab tab, pick one word that fits, and use it.</p>";
+  if (!hasKeyword) teacherComment += "<p>❌ Your paragraph doesn't feel grounded in this scene. Name a character, a specific place, or a theme word from the novel.</p>";
+  if (passed >= 5) teacherComment += "<p>✓ Strong paragraph. You met the requirements and wrote with real purpose. Read it aloud one more time — cut any word that isn't working.</p>";
+  else if (passed >= 3) teacherComment += "<p>You're getting there. Fix the ✗ items above, then re-check.</p>";
+
+  feedbackBox.innerHTML = `
+    <div class="fb-label">✦ Paragraph Checklist</div>
+
+    <div class="total-score" style="color:${verdict.color};">
+      ${scoreOf12}/12
+      <span>${verdict.label} · ${passed}/${total} requirements met</span>
+    </div>
+
+    <ul class="checklist" style="margin: 14px 0;">
+      ${checklistHTML}
+    </ul>
+
+    <div style="border-top: 1px solid #1e2e24; margin: 14px 0;"></div>
+    <div class="fb-label">Teacher Notes</div>
+    ${teacherComment}
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-outline btn-small" onclick="submitChallenge()">Re-check ↺</button>
+    </div>
+  `;
+  feedbackBox.classList.add('visible');
+  feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function newChallenge() {
+  challengeIndex = (challengeIndex + 1) % CHALLENGE_PROMPTS.length;
+  renderChallenge();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderVocab();
+renderPractice();
+renderChallenge();
+</script>
+</body>
+</html>
